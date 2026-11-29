@@ -1,0 +1,12 @@
+% sections/02-architecture.tex
+\section{System Architecture}
+Fig.~\ref{fig:architecture} shows the platform. Five Rocky Linux 9 VMs on Sebowa OpenStack are created with Terraform and configured with Ansible: an edge node (WireGuard VPN, Pi-hole DNS, Wazuh, Suricata), a HAProxy load balancer, one Kubernetes control-plane node and two \texttt{C8.medium} workers (8 vCPU, 16\,GB). Kubernetes v1.36.4~\cite{kubernetes} runs Cilium~\cite{cilium}; Argo~CD~\cite{argocd} applies all workloads from the team repository, and secrets are committed only as Sealed Secrets.
+
+The two inference servers, \texttt{llm-cpu} (llama.cpp) and \texttt{ollama-cpu} (Ollama), are pinned to one worker with fixed limits, and only one runs at a time. The agent path follows the provided example Agent Control Plane (ACP)~\cite{acp}: a staff user on the Student Platform requests a fixed diagnostic; the platform signs a 60-second token; the ACP records the task in its own PostgreSQL; and a single Hermes~\cite{hermes} worker reads one Prometheus metric, stores it as evidence, and asks the CPU model to explain it. Default-deny network policies fence the agent: it holds no Kubernetes token, has no public route, may reach only PostgreSQL, Prometheus and the model, which rejects unauthenticated calls.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/fig_architecture.pdf}
+  \caption{System architecture. The inference servers and the benchmark harness are pinned to different workers so the benchmark client never competes with the server for CPU.}
+  \label{fig:architecture}
+\end{figure*}

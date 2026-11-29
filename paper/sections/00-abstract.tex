@@ -1,0 +1,8 @@
+% sections/00-abstract.tex
+\begin{abstract}
+Many small institutions would like to use open large language models (LLMs) but have no GPUs to run them on. We built a five-virtual-machine (VM) Kubernetes platform on CHPC's Sebowa OpenStack cloud, managed entirely through GitOps, and used it to answer a practical question: how well can ordinary CPUs serve these models? We benchmarked two CPU inference runtimes, llama.cpp and Ollama, serving 4-bit Qwen2.5 models on six of a VM's eight virtual cores, and deployed a fenced AI agent that explains a monitoring metric using an in-cluster CPU model. Across 34 recorded runs and 604 requests, all successful, the two runtimes performed the same within run-to-run noise. With four concurrent users, total throughput rose by about $1.65\times$, but each user's speed fell from about 26 to 10--11 tokens/s, and the time to first token depended on prompt length rather than the runtime. The reference agent did not work on CPU at first, but a small, build-verified patch took it from a 300\,s timeout to a 14\,s answer. Finally, we discuss what these results mean for schools and other settings that have only CPUs and limited internet access.
+\end{abstract}
+
+\begin{IEEEkeywords}
+CPU inference, llama.cpp, Ollama, Kubernetes, GitOps, reproducibility, LLM agents, quantisation
+\end{IEEEkeywords}

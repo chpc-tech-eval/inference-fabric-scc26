@@ -1,0 +1,3 @@
+% sections/06-reproducibility.tex
+\section{Reproducibility}
+All infrastructure, Kubernetes manifests, the harness and the patch are in the team repository. Each run folder holds its results, a quiet-node record and a manifest with image digests, model hashes and file hashes; all 103 recorded file hashes verify. Secrets are committed only in encrypted form. Server changes were made through Git and Argo~CD. Two steps remained manual: the Ollama model pull and some Argo sync interventions.

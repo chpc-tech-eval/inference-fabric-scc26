@@ -1,0 +1,79 @@
+% sections/04-results.tex
+\section{Results}
+\subsection{Runtimes and Concurrency}
+All 604 requests (600 warm, 4 cold) succeeded. Table~\ref{tab:warm} and Fig.~\ref{fig:concurrency} give the 1.5B results. llama.cpp and Ollama differed by less than the run-to-run spread (about 4--8\%) on every metric except Ollama's p95 TTFT at four users (4.7\,s against 3.4\,s), a difference that repeated in all three runs. From one to four users, aggregate throughput rose from 18.8 to 31.2 tokens/s for llama.cpp and from 19.9 to 32.7 tokens/s for Ollama, about $1.65\times$, while per-user speed fell from 25.3--26.7 to 10.4--10.7 tokens/s. One user already kept 5.8 of the 6 cores busy.
+
+\begin{table}[t]
+\centering
+\caption{Warm results, Qwen2.5-1.5B Q4\_K\_M (mean of three runs of 20 requests)}
+\label{tab:warm}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Runtime & Users & TTFT & Total & tok/s & Agg. & CPU \\
+ & & (s) & (s) & /user & tok/s & cores\\
+\midrule
+llama.cpp & 1 & 1.76 & 7.22 & 25.3 & 18.8 & 5.81 \\
+llama.cpp & 2 & 1.84 & 12.24 & 13.4 & 21.3 & 5.32 \\
+llama.cpp & 4 & 1.97 & 15.34 & 10.7 & 31.2 & 5.37 \\
+Ollama & 1 & 1.77 & 7.85 & 26.7 & 19.9 & 5.81 \\
+Ollama & 2 & 1.84 & 13.30 & 13.3 & 21.6 & 5.31 \\
+Ollama & 4 & 1.94 & 17.13 & 10.4 & 32.7 & 5.05$^{a}$ \\
+\bottomrule
+\multicolumn{7}{l}{\scriptsize TTFT and total are medians. $^{a}$One run only (Prometheus gap).}
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/fig_concurrency_15b.pdf}
+  \caption{Throughput against concurrency, Qwen2.5-1.5B on 6 vCPU. Mean of three warm runs; bars show the range across runs.}
+  \label{fig:concurrency}
+\end{figure*}
+
+\subsection{Prompt Length and Cold Start}
+TTFT was governed by prompt length (Fig.~\ref{fig:ttft}): pooled medians were 0.20, 1.8 and 3.2\,s for short, medium and long prompts, and the two runtimes agreed within 0.05\,s. The only noticeable queueing was for short prompts at four users, which waited 0.73--0.77\,s for a free slot. Cold start differed by design. llama.cpp loads the model when the server starts (about 25\,s), so its first request took only 0.28\,s, whereas Ollama loads the model on first use (18.2\,s TTFT for 1.5B and 2.1\,s for 0.5B).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\columnwidth]{figures/fig_ttft_by_size.pdf}
+    \caption{Median TTFT by prompt size and concurrency (llama.cpp, 1.5B, three warm runs). Labels give the range from one to four users; Ollama was within 0.05\,s.}
+  \label{fig:ttft}
+\end{figure}
+
+\subsection{Model Size}
+With the 0.5B model (Table~\ref{tab:size}), single-user speed roughly doubled (48.4 against 25.3 tokens/s for llama.cpp), TTFT halved, and server memory fell about fivefold. The gain from concurrency was smaller ($1.54\times$ aggregate from one to four users, against $1.66\times$ for the 1.5B model), probably because each step of the smaller model is already cheap, leaving less to gain from sharing it.
+
+\begin{table}[t]
+\centering
+\caption{Model size (llama.cpp, mean of three warm runs)}
+\label{tab:size}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Users & TTFT (s) & tok/s/user & Agg. tok/s & Mem (GiB) \\
+\midrule
+1.5B & 1 & 1.76 & 25.3 & 18.8 & 2.61 \\
+1.5B & 4 & 1.97 & 10.7 & 31.2 & 4.23 \\
+0.5B & 1 & 0.90 & 48.4 & 37.0 & 0.51 \\
+0.5B & 4 & 0.99 & 16.6 & 56.9 & 0.83 \\
+\bottomrule
+\multicolumn{6}{l}{\scriptsize Memory: mean of per-run peaks; it grows with run order.}
+\end{tabular}
+\end{table}
+
+\subsection{Agent on the CPU Model}
+The reference Hermes worker never produced an explanation on the CPU model (Fig.~\ref{fig:hermes}). Running the worker step by hand exposed two causes. First, at start-up it ran \texttt{pip install boto3}, which our default-deny egress policy blocked, so every run hung until the 300\,s timeout. Setting \texttt{HERMES\_DISABLE\_LAZY\_INSTALLS} on the pod had no effect, because the worker passes only a fixed list of variables to its sub-process. Second, Hermes rejects any model with a context window under 64,000 tokens, while our server provides 4,096 per request.
+
+We built a team image from the instructor's pinned image, using a script that makes three edits at build time. It disables lazy installs in the generated profile, passes that setting and an optional \texttt{ACP\_HERMES\_MIN\_CONTEXT} variable to the sub-process, and, only when that variable is set, lowers the minimum context to its value. We set it to 4,096, the context actually served. Each edit must match exactly once or the build fails, and the worker's existing check that refuses any tool access is left unchanged.
+
+The next diagnostic succeeded in 14\,s end to end. The model call took 7.1\,s (722 prompt tokens at 226 tokens/s and 93 output tokens at 23.7 tokens/s), and the stored metric value matched Prometheus at the same timestamp. In a controlled failure test, scaling the model to zero through Git produced an explicit failure after 29\,s, with the evidence kept. After the change was reverted, a new run succeeded in 16\,s. A six-point security checklist, run on 15 November, also passed: the agent pods hold no Kubernetes token, there is no public route to the agent or the model, the model server refuses requests without its key (HTTP 401), Git contains no plaintext secrets, the worker cannot reach the Kubernetes API, and the website's signing key exists only in the website's namespace.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig_hermes_fix_col.pdf}
+  \caption{Agent diagnostic run time before and after the team image, and during the controlled failure test. The dotted line marks the 300\,s run timeout.}
+  \label{fig:hermes}
+\end{figure}
