@@ -11,7 +11,7 @@ We are the **G3m1Kn!9ht$**, four students from UCT competing at the CHPC SCC26 N
 | **Roarke Bailey** | Team Captain, WRF, SPECFEM3D | Cloud automation |
 | **Valencia Phiri** | MATHWORKS, ExaHyPe 2 | CI/CD & security |
 | **Faraaz Parker** | Llama.cpp, ECsim | Frontend & project |
-| **Gavin Sumeruk** | System administration, Synthetic Benchmarks | Infrastructure & Ansible |
+| **Gavin Sumeruk** | System administration, Synthetic Benchmarks + IO500 | Infrastructure & Ansible |
 
 
 Our mentor is Nyameko Lisa.
