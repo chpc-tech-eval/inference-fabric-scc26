@@ -1,6 +1,22 @@
 # Inference Fabric: CPU-first open LLM inference
 
-CHPC Student Cluster Competition 2026 (SCC26), team Inference Fabric.
+**Team G3m1Kn!9ht$** · CHPC Student Cluster Competition 2026 (SCC26)
+
+## Meet the team
+
+We are the **G3m1Kn!9ht$**, four students from UCT competing at the CHPC SCC26 Nationals.
+
+| Name | Nationals role | Project role |
+|---|---|---|
+| **Roarke Bailey** | Team Captain, WRF, SPECFEM3D | Cloud automation |
+| **Valencia Phiri** | MATHWORKS, ExaHyPe 2 | CI/CD & security |
+| **Faraaz Parker** | Llama.cpp, ECsim | Frontend & project |
+| **Gavin Sumeruk** | System administration, Synthetic Benchmarks | Infrastructure & Ansible |
+
+
+Our mentor is Nyameko Lisa.
+
+## The project
 
 We built a five-VM Kubernetes cluster on CHPC's Sebowa OpenStack cloud, managed through Git, and used it to test how well ordinary CPUs can serve open large language models. We also got an AI agent running on one of those CPU models.
 
@@ -14,16 +30,14 @@ The original plan was to compare CPUs with A100/H200 GPUs. GPU access never came
 | Example output | [`examples/physics-worksheet.jpeg`](examples/physics-worksheet.jpeg) |
 | Raw results | [`evidence/week5/results.md`](evidence/week5/results.md) and [`evidence/week5/runs/`](evidence/week5/runs/) |
 
-## Team
+## Who did what on the project
 
-| Name | Role | What they mainly worked on |
+| Name | Project role | What they mainly worked on |
 |---|---|---|
 | Gavin Sumeruk | Infrastructure & Ansible | Terraform, Ansible, the edge node (VPN, DNS, Wazuh, Suricata), Hermes CPU fix, the paper |
 | Faraaz Parker | Frontend & project | Student Platform, benchmark runs and results, the paper |
 | Roarke Bailey | Cloud automation | Argo CD apps, the benchmark Job and storage, the poster |
 | Valencia Phiri | CI/CD & security | Image build workflows, network policies, sealed secrets, security checklist, failure test, the poster |
-
-Our mentor was Nyameko Lisa.
 
 ## Results
 
