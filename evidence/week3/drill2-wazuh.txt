@@ -1,0 +1,24 @@
+User: root
+Oct 31 11:15:04 edge-01.novalocal sudo[40095]: valencia : TTY=pts/1 ; PWD=/home/valencia ; USER=root ; COMMAND=/bin/grep -i nosuchuser /var/ossec/logs/alerts/alerts.log
+tty: pts/1
+pwd: /home/valencia
+command: /bin/grep -i nosuchuser /var/ossec/logs/alerts/alerts.log
+
+** Alert 1793445305.3575658: - pam,syslog,authentication_success,pci_dss_10.2.5,gpg13_7.8,gpg13_7.9,gdpr_IV_32.2,hipaa_164.312.b,nist_800_53_AU.14,nist_800_53_AC.7,tsc_CC6.8,tsc_CC7.2,tsc_CC7.3,
+2026 Oct 31 13:15:05 edge-01.novalocal->journald
+Rule: 5501 (level 3) -> 'PAM: Login session opened.'
+User: root
+Oct 31 11:15:04 edge-01.novalocal sudo[40095]: pam_unix(sudo:session): session opened for user root(uid=0) by valencia(uid=1004)
+--
+Rule: 5402 (level 3) -> 'Successful sudo to ROOT executed.'
+User: root
+Oct 31 11:17:29 edge-01.novalocal sudo[40117]: valencia : TTY=pts/1 ; PWD=/home/valencia ; USER=root ; COMMAND=/bin/grep -i nosuchuser /var/ossec/logs/alerts/alerts.log
+tty: pts/1
+pwd: /home/valencia
+command: /bin/grep -i nosuchuser /var/ossec/logs/alerts/alerts.log
+
+** Alert 1793445451.3649054: - pam,syslog,pci_dss_10.2.5,gpg13_7.8,gpg13_7.9,gdpr_IV_32.2,hipaa_164.312.b,nist_800_53_AU.14,nist_800_53_AC.7,tsc_CC6.8,tsc_CC7.2,tsc_CC7.3,
+2026 Oct 31 13:17:31 edge-01.novalocal->journald
+Rule: 5502 (level 3) -> 'PAM: Login session closed.'
+User: root
+Oct 31 11:17:29 edge-01.novalocal sudo[40117]: pam_unix(sudo:session): session closed for user root
