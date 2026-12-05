@@ -25,7 +25,7 @@ The original plan was to compare CPUs with A100/H200 GPUs. GPU access never came
 | | |
 |---|---|
 | Technical paper | [`paper/inference-fabric-paper.pdf`](paper/inference-fabric-paper.pdf) (LaTeX source in [`paper/`](paper/)) |
-| Poster | [`poster/Poster_final.png`](poster/Poster_final.png) |
+| Poster | [`poster/Poster_final_v2.png`](poster/Poster_final_v2.png) |
 | Video | Fill in |
 | Example output | [`examples/physics-worksheet.jpeg`](examples/physics-worksheet.jpeg) |
 | Raw results | [`evidence/week5/results.md`](evidence/week5/results.md) and [`evidence/week5/runs/`](evidence/week5/runs/) |
