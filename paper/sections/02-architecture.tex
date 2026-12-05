@@ -1,0 +1,42 @@
+% sections/02-architecture.tex
+\section{System Architecture}
+Fig.~\ref{fig:architecture} shows the platform. Five Rocky Linux 9 VMs on CHPC's Sebowa OpenStack cloud are created with Terraform and configured with Ansible, so the whole environment can be rebuilt from the repository.
+
+\subsection{Nodes}
+Table~\ref{tab:nodes} lists the five VMs. Each has a 100\,GB disk, and together they provide 26 vCPUs and 52\,GB of memory. The edge node is the only machine reachable from the internet, and only through the VPN. The load balancer gives the Kubernetes API and the websites one fixed address. The two \texttt{C8.medium} workers run every Kubernetes workload, including the inference servers and the benchmark; their CPUs are described in the methodology.
+
+\begin{table}[t]
+\centering
+\caption{The five virtual machines}
+\label{tab:nodes}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrl}
+\toprule
+Node & Flavor & vCPU & RAM & Role \\
+\midrule
+\texttt{edge-01}       & C4.small  & 4 & 8\,GB  & VPN, DNS, security \\
+\texttt{api-lb-01}     & C2.tiny   & 2 & 4\,GB  & Load balancer \\
+\texttt{k8s-cp-01}     & C4.small  & 4 & 8\,GB  & Control plane \\
+\texttt{k8s-worker-01} & C8.medium & 8 & 16\,GB & Inference servers \\
+\texttt{k8s-worker-02} & C8.medium & 8 & 16\,GB & Benchmark, platform \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Services}
+Outside Kubernetes, the edge node runs WireGuard for VPN access, Pi-hole for internal DNS, the Wazuh manager for host security events and Suricata for network intrusion detection. The load balancer runs HAProxy, which forwards the Kubernetes API and web traffic to the cluster.
+
+The cluster runs Kubernetes v1.36.4~\cite{kubernetes} with containerd. Cilium~\cite{cilium} provides pod networking and enforces the network policies, Cinder CSI turns OpenStack volumes into persistent storage, Traefik routes web traffic to each application, and cert-manager issues TLS certificates. Argo~CD~\cite{argocd} keeps the cluster in line with the team repository, so every change goes through Git, and Sealed Secrets lets secrets be committed in encrypted form. Prometheus collects metrics, Grafana displays them, and a Wazuh indexer and dashboard store and show security alerts.
+
+The workloads on top are the Student Platform, a web application with its own PostgreSQL database; the Agent Control Plane (ACP)~\cite{acp} and its Hermes~\cite{hermes} worker, which form the AI agent; the two inference servers, \texttt{llm-cpu} (llama.cpp) and \texttt{ollama-cpu} (Ollama); and the benchmark harness, which runs as a Kubernetes Job.
+
+\subsection{Inference and Agent Path}
+The two inference servers are pinned to one worker with fixed limits, and only one runs at a time. The agent path follows the provided example ACP: a staff user on the Student Platform requests a fixed diagnostic; the platform signs a 60-second token; the ACP records the task in its own PostgreSQL; and a single Hermes worker reads one Prometheus metric, stores it as evidence, and asks the CPU model to explain it. Default-deny network policies fence the agent: it holds no Kubernetes token, has no public route, and may reach only PostgreSQL, Prometheus and the model, which rejects unauthenticated calls.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/fig_architecture.pdf}
+  \caption{System architecture. The inference servers and the benchmark harness are pinned to different workers so the benchmark client never competes with the server for CPU.}
+  \label{fig:architecture}
+\end{figure*}

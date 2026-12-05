@@ -1,0 +1,3 @@
+Oct 31 11:13:22 k8s-cp-01.novalocal sshd-session[100114]: Invalid user nosuchuser from <redacted-ip> port 46268
+Oct 31 11:13:22 k8s-cp-01.novalocal sshd-session[100116]: Invalid user nosuchuser from <redacted-ip> port 46274
+Oct 31 11:13:22 k8s-cp-01.novalocal sshd-session[100118]: Invalid user nosuchuser from <redacted-ip> port 46288

@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: bench-llm-key
+  namespace: bench
+spec:
+  encryptedData:
+    api-key: AgB73zBdQVEOMDE9ersTsCJAWii7F/4hR7wQk+QshZHpUK08dsgouumkX1RoV6MzFo6UEZou0GROMSRLp6kDuyYXWVIM3Ak95YEP/TD+2c9vYAuByCXwUNSBPDej9mXjIksjXuhYKWRLWgZTdL+kAFlzQbocEOAj8EAw8wHAWTL+X7gKNP1xdpElN99Zb0Zo4fyNMB8TbHdD7Ze47+scs2WIbr2iY1qeawjKarZB0faML7DCqwmPzbojrtumbevdGM0Jql75QZkStRN+mgu9nmmgAI6k71uTKi1hiw4e8vcAlSG7firFlXxx3D9zNse2AGA3SbBe2NMqqeeArNsMACYYcKf51bZmRHVoikrfscb0kX7XhgfnhMCwfCqBo4lOnSqEiJXaFlZkP36WfSNB8cms1dLWKD7t+73ksmye3o5twjpzMi0mDxtwNjfQtDuBbjJLnVTvdFwkrrk+hPLkGcdNj22kIckgL8aPUkMZt5rXzBohXXKi2LTAK/CXQzp0zecteKZ9di4MXiSjaG1qQgfd4ahzyKhO80aMg3INWPx/S68i00/drKE+y1sK/AZnZc+pfrG8+0dyBbhF4kfF12vBBQh0AUcP5IyweanNdULu2OzSS3G/iXvAZgxdBB/7x3YH0OinwA6gmueSxO+u6bX2t8Ypqjq2TlF53QTJiqHfaOpiYmGbSQxBv/aOyQnnRJo3YgfMGQg+KXs6L2hU3nDJy3PfM0K0zB5p60gB5olFUMsj2Aoj1TuJOgSJV0PazJI=
+  template:
+    metadata:
+      name: bench-llm-key
+      namespace: bench

@@ -1,179 +1,145 @@
-# Open LLM Inference Fabric — Ollama, llama.cpp & vLLM on CPU/GPU
+# Inference Fabric: CPU-first open LLM inference
 
-Welcome to the CHPC SCC26 student engineering programme. The first four weeks are a common platform build shared by all five teams; Week 5 applies that platform to **Inference Fabric**, Week 6 produces the technical paper/poster and reproducibility evidence, and Week 7 consolidates the work.
+**Team G3m1Kn!9ht$** · CHPC Student Cluster Competition 2026 (SCC26)
 
-> [!IMPORTANT]
-> You are not expected to know every technology on day one. Build one layer, validate it, understand what owns it, then continue. The goal is competence and reproducibility—not surviving a giant command dump.
+## Meet the team
 
-## Project question
+We are the **G3m1Kn!9ht$**, four students from UCT competing at the CHPC SCC26 Nationals.
 
-> Given a model, hardware class and service objective, what measurable evidence should determine the choice of inference runtime and resource placement?
+| Name | Nationals role | Project role |
+|---|---|---|
+| **Roarke Bailey** | Team Captain, WRF, SPECFEM3D | Cloud automation |
+| **Valencia Phiri** | MATHWORKS, ExaHyPe 2 | CI/CD & security |
+| **Faraaz Parker** | Llama.cpp, ECsim | Frontend & project |
+| **Gavin Sumeruk** | System administration, Synthetic Benchmarks + IO500 | Infrastructure & Ansible |
 
-## Start here
 
-1. [Week 1 — OpenStack → Terraform → Ansible](week1/README.md)
-2. [Week 2 — Kubernetes substrate & GitOps](week2/README.md)
-3. [Week 3 — Observability, security & Student Project Platform](week3/README.md)
-4. [Week 4 — Agent Control Plane & Hermes](week4/README.md)
-5. [Week 5 — CPU/GPU Inference Runtime Benchmarking](week5/README.md)
-6. [Week 6 — reproducibility rebuild, IEEE paper & poster](week6/README.md)
-7. [Week 7 — consolidation, handover & release](week7/README.md)
+Our mentor is Nyameko Lisa.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before making repository changes and [docs/COMMAND-LOCATIONS.md](docs/COMMAND-LOCATIONS.md) before running infrastructure/Kubernetes commands.
+## The project
 
-Also read [docs/UPSTREAM-REFERENCE-MAP.md](docs/UPSTREAM-REFERENCE-MAP.md) and use [docs/EXPERIMENT-PROVENANCE.md](docs/EXPERIMENT-PROVENANCE.md) from Week 3 onward.
+We built a five-VM Kubernetes cluster on CHPC's Sebowa OpenStack cloud, managed through Git, and used it to test how well ordinary CPUs can serve open large language models. We also got an AI agent running on one of those CPU models.
 
-## Programme cadence
+The original plan was to compare CPUs with A100/H200 GPUs. GPU access never came through, so we focused on CPUs. We think this is the more useful question anyway, because many schools, universities and small organisations only have CPUs.
 
-- Core project: six weeks, followed by Week 7 consolidation.
-- Tentative collaborative working session: **Friday 14:00–18:00**.
-- Sebowa, A100 and H200 access are separate resource domains and may have different credentials/authorisation.
-- Current expected access horizon: **15 December 2026**, subject to instructor/provider updates.
-- Discord is the live collaboration space; GitHub is the engineering system of record.
+| | |
+|---|---|
+| Technical paper | [`paper/inference-fabric-paper.pdf`](paper/inference-fabric-paper.pdf) (LaTeX source in [`paper/`](paper/)) |
+| Poster | [`poster/Poster_final_v2.png`](poster/Poster_final_v2.png) |
+| Video | Fill in |
+| Example output | [`examples/physics-worksheet.jpeg`](examples/physics-worksheet.jpeg) |
+| Raw results | [`evidence/week5/results.md`](evidence/week5/results.md) and [`evidence/week5/runs/`](evidence/week5/runs/) |
 
-## Common five-node POC
+## Who did what on the project
 
-| Role | vCPU | RAM | Storage | Purpose |
-| --- | ---: | ---: | ---: | --- |
-| `edge-01` | 4 | 10 GiB | 50 GiB | WireGuard, Pi-hole/DNS, nftables, Wazuh Manager, Suricata |
-| `api-lb-01` | 2 | 4 GiB | 25 GiB | HAProxy and stable Kubernetes API endpoint |
-| `k8s-cp-01` | 4 | 8 GiB | 30 GiB | Kubernetes control plane and cluster administration point |
-| `k8s-worker-01` | 8 | 16 GiB | 40 GiB | platform/workbench/project workloads |
-| `k8s-worker-02` | 8 | 16 GiB | 40 GiB | platform/workbench/project workloads |
-| **POC total** | **26** | **54 GiB** | **185 GiB** | excludes separate A100/H200 resources |
+| Name | Project role | What they mainly worked on |
+|---|---|---|
+| Gavin Sumeruk | Infrastructure & Ansible | Terraform, Ansible, the edge node (VPN, DNS, Wazuh, Suricata), Hermes CPU fix, the paper |
+| Faraaz Parker | Frontend & project | Student Platform, benchmark runs and results, the paper |
+| Roarke Bailey | Cloud automation | Argo CD apps, the benchmark Job and storage, the poster |
+| Valencia Phiri | CI/CD & security | Image build workflows, network policies, sealed secrets, security checklist, failure test, the poster |
 
-Your team owns the final architecture. If you depart from this baseline, document the reason and the evidence supporting the change.
+## Results
 
-## The operating model
+We ran 34 benchmark runs (604 requests, all successful). Each inference server got 6 of the 8 virtual CPU cores on a worker (Intel Xeon Cascade Lake, no GPU) and served 4-bit Qwen2.5 models.
 
-```text
-                    STUDENT WORKSTATION
-          Git · OpenStack CLI · Terraform · Ansible · kubeseal
-                              │
-                     provision/configure
-                              ▼
-                    SEBOWA OPENSTACK
-        edge-01 · api-lb-01 · k8s-cp-01 · workers
-                              │
-                              ▼
-                       KUBERNETES
-         Cilium · Cinder · Argo CD · Traefik · monitoring
-                   │                    │
-                   │                    └── Student Project Platform
-                   │                               │
-                   └───────────────────────────────┤
-                                                   ▼
-                                          Agent Control Plane
-                                                   │
-                                                Hermes
-                                                   │
-                                      approved remote inference
-                                           ┌───────┴───────┐
-                                           ▼               ▼
-                                         A100             H200
-```
+![Throughput against the number of simultaneous users](docs/images/concurrency.png)
 
-**Kubernetes administration happens from `k8s-cp-01`, not from your personal workstation.** Permanent Kubernetes application changes live in Git and are reconciled by Argo CD.
+What we found:
 
-## One team repository
+- llama.cpp and Ollama were equally fast. Ollama uses llama.cpp underneath, so the real differences are practical ones: llama.cpp supports an API key and loads the model at start-up, while Ollama is easier for switching models.
+- More users mostly split the same CPU between them. Going from one to four users only raised total throughput by about 1.65×, and each user's speed dropped from about 26 to 10–11 tokens/s.
+- The wait for the first word depended on prompt length (about 0.2 s, 1.8 s and 3.2 s for short, medium and long prompts), not on which runtime we used.
+- The smaller 0.5B model was about twice as fast as the 1.5B model and used under 1 GiB of memory. With four users at once it still produced text faster than people read.
+- The AI agent didn't work at first, and the CPU wasn't the problem. It tried to install a Python package from the internet, which our network rules block, and it refused any model with less than a 64,000-token context. After we patched both in our own image, a diagnostic that used to time out at 300 s finished in 14 s.
 
-You need only this repository for the student project. It contains student-sized infrastructure, Student Project Platform source/configuration, GitOps desired state, project-specific work, evidence, paper and poster material. See [docs/REPOSITORY-MODEL.md](docs/REPOSITORY-MODEL.md).
+| Model | Users | Time to first token | Tokens/s per user | Total tokens/s | Memory |
+|---|---:|---:|---:|---:|---:|
+| Qwen2.5-1.5B | 1 | 1.76 s | 25.3 | 18.8 | 2.6 GiB |
+| Qwen2.5-1.5B | 4 | 1.97 s | 10.7 | 31.2 | 4.2 GiB |
+| Qwen2.5-0.5B | 1 | 0.90 s | 48.4 | 37.0 | 0.5 GiB |
+| Qwen2.5-0.5B | 4 | 0.99 s | 16.6 | 56.9 | 0.8 GiB |
 
-You are **not required to clone** the production `quantum-platform` repository. You are also not required to clone ACP just to operate it; use pinned instructor-approved images and configuration first.
+These are llama.cpp numbers, averaged over three runs of 20 requests. The full tables, with Ollama, are in [`evidence/week5/results.md`](evidence/week5/results.md).
 
-## Weeks 1–4: common platform qualification
+### Why we think this matters
 
-| Week | Goal | Exit gate |
-| --- | --- | --- |
-| 1 | OpenStack → Terraform → Ansible | five-node POC reproducibly provisioned and host bootstrap validated |
-| 2 | Kubernetes + GitOps | 1 CP + 2 workers, Cilium, Cinder, Argo, Sealed Secrets, Traefik/TLS |
-| 3 | observability/security + Student Project Platform | live metrics, fresh Wazuh/Suricata evidence and authenticated browser platform with persistent DB |
-| 4 | ACP + Hermes | Student Platform → ACP → evidence → Hermes → approved remote model → persistent history |
+In 2022, only 67% of South African public schools reported having internet access (dropping to 40% in KwaZulu-Natal). A model that runs on a school's own computer only needs the internet once, to get the model file (or a usb stick with the model). Our results suggest a few CPU cores are enough for a small group of learners to share one machine, however we haven't tested ordinary desktop CPUs or measured answer quality properly yet.
 
-## Week 5 — Inference Fabric
+### Example: a physics worksheet
 
-Establish CPU Ollama/llama.cpp baselines, then exercise approved A100/H200 endpoints with Ollama, llama.cpp and vLLM where compatible. Collect latency, throughput and resource telemetry under a controlled workload and expose the resulting endpoint catalogue to ACP.
+To see if the output would actually be usable in a classroom, we asked the model on our cluster to write a Grade 12 study guide on 1D kinematics with theory, two worked examples and three homework questions with an answer key: [`examples/physics-worksheet.jpeg`](examples/physics-worksheet.jpeg).
 
-Minimum project evidence:
+It wrote 1,176 tokens in 48 s (about 24 tokens/s, using Qwen2.5-1.5B). We checked the working and the answer key by hand and all of it was correct. The word problems are fairly plain rather than "story-based" as we asked, but the worksheet would be usable as-is. This was a quick check, and not a proper evaluation.
 
-- A common model/workload compared fairly across compatible runtimes.
-- CPU baseline plus at least one A100 or H200 GPU baseline.
-- Machine-readable measurements for TTFT/latency/throughput and errors.
-- CPU/RAM/GPU/VRAM telemetry correlated to benchmark windows.
-- A runtime/model/execution-class catalogue and workload-specific conclusions—not a universal winner.
+## Architecture
 
-## Week 6 — publication + reproducibility
+![System architecture](docs/images/architecture.png)
 
-Week 6 is not “show the cluster that has survived since Week 2”. You must demonstrate that the system can be reconstructed from its declared sources and protected inputs.
+| VM | What runs on it |
+|---|---|
+| `edge-01` | WireGuard VPN, Pi-hole DNS, Wazuh manager, Suricata |
+| `api-lb-01` | HAProxy for the Kubernetes API and web traffic |
+| `k8s-cp-01` | Kubernetes control plane |
+| `k8s-worker-01` | The inference servers (`llm-cpu` = llama.cpp, `ollama-cpu` = Ollama), one at a time |
+| `k8s-worker-02` | The benchmark harness and other platform workloads |
 
-Deliverables:
+The VMs are created with Terraform and configured with Ansible. Kubernetes (v1.36.4) uses Cilium for networking, Cinder CSI for storage, and Traefik and cert-manager for web access. Argo CD deploys everything from this repo, and Kubernetes secrets are only committed as Sealed Secrets. Prometheus, Grafana and Wazuh handle monitoring and security.
 
-- a **3–5 page, two-column IEEE-style technical paper** using the scaffold under [`paper/`](paper/README.md);
-- a high-quality technical poster using [`poster/`](poster/README.md);
-- a short live demonstration;
-- a tear-down/rebuild or instructor-approved equivalent reproducibility exercise;
-- exact Git SHAs, image digests, configuration/experiment identifiers and acceptance evidence;
-- an honest limitations/failure section.
+The AI agent path is: Student Platform → Agent Control Plane (ACP) → Hermes worker → CPU model. Network policies fence the agent: it has no Kubernetes token, no public route, and can only reach its database, Prometheus and the model.
 
-## Week 7 — consolidation
+## What's where
 
-Use Week 7 to fix documentation revealed by the rebuild, close/triage issues, remove stale resources and secrets, prepare clean upstream contributions where appropriate, and merge the reviewed `dev` release state into protected `main`.
+| Folder | Contents |
+|---|---|
+| [`infrastructure/terraform/`](infrastructure/terraform/) | OpenStack VMs, networks and security groups |
+| [`infrastructure/ansible/`](infrastructure/ansible/) | Playbooks for each VM |
+| [`gitops/`](gitops/) | Argo CD applications and Kubernetes manifests |
+| [`bench/`](bench/) | Benchmark harness, the fixed prompts, Job template and tests |
+| [`images/acp-hermes/`](images/acp-hermes/) | Our patched Hermes image (the CPU fix) |
+| [`platform/`](platform/) | Student Platform web app |
+| [`tools/`](tools/) | Script that writes the provenance manifest for each run |
+| [`evidence/`](evidence/) | Evidence for each week: captures, screenshots, results and run manifests |
+| [`examples/`](examples/) | Example output from the CPU model |
+| [`paper/`](paper/), [`poster/`](poster/) | Technical paper and poster |
+| [`docs/`](docs/) | Where commands run, secret handling, provenance, server settings |
+| `week1/` to `week7/` | The programme's weekly guides. The programme overview is in [`docs/PROGRAMME.md`](docs/PROGRAMME.md) |
 
-## Four student roles
+## Reproducing it
 
-| Primary role | Ownership |
-| --- | --- |
-| **Infrastructure deployment** | OpenStack, Terraform, networking, security groups, DNS/firewall design |
-| **Cloud automation** | Ansible, Kubernetes bootstrap, Cilium, Cinder |
-| **CI/CD, telemetry & security** | GitHub Actions, Argo CD, Prometheus/Grafana, Wazuh, Suricata |
-| **Frontend, agents & project specialisation** | Student Project Platform, ACP/Hermes integration and Week-5 work |
+Private values (tfvars, inventories, keys) are not in the repo. [`docs/SECRETS-AND-LOCAL-FILES.md`](docs/SECRETS-AND-LOCAL-FILES.md) explains where they go, and [`docs/COMMAND-LOCATIONS.md`](docs/COMMAND-LOCATIONS.md) says which machine each command runs on.
 
-These are starting responsibilities, not silos. Rotate ownership after major milestones and make sure every team member can explain the full architecture.
+1. Create the VMs (on your workstation):
+   ```bash
+   cd infrastructure/terraform/environment
+   cp terraform.tfvars.example terraform.tfvars   # fill in your own values, don't commit it
+   terraform init && terraform plan && terraform apply
+   ```
 
-## Engineering rules
+2. Configure the hosts (on your workstation, with your own inventory):
+   ```bash
+   cd infrastructure/ansible
+   for p in bootstrap edge api-lb wazuh-agents kubernetes-prereqs kubernetes argocd; do
+     ansible-playbook -i <your-private-inventory> playbooks/$p.yml
+   done
+   ```
 
-1. **No plaintext secrets in Git.**
-2. **No `kubectl` or Argo administration from personal workstations.** Use `k8s-cp-01`.
-3. **No permanent `kubectl edit` fixes.** Diagnose imperatively; repair desired state in Git.
-4. **No direct student pushes to protected `main` or `dev`.** Use short-lived branches and PRs.
-5. **Do not treat Argo `Synced`, a green pod, or a successful Terraform command as end-to-end proof.** Validate the user/service outcome.
-6. **Record evidence as you work.** Do not try to reconstruct six weeks of provenance on submission day.
-7. **GPU access is separate from Sebowa.** Never assume Kubernetes has direct ownership of A100/H200 hardware unless the instructor explicitly configures it that way.
+3. Argo CD then syncs [`gitops/bootstrap/root-application.yaml`](gitops/bootstrap/root-application.yaml), which deploys the platform, monitoring, inference servers, agent and benchmark apps.
 
-## Reference repositories
+4. To run a benchmark, turn on one inference server through Git, check the node is quiet with [`bench/quiet-node.sh`](bench/quiet-node.sh), and start a Job from [`bench/job-template.yaml`](bench/job-template.yaml) with a new `RUN_ID`. See [`bench/README.md`](bench/README.md).
 
-These are reference/upstream implementations, not mandatory student checkouts:
+5. Each run folder in [`evidence/week5/runs/`](evidence/week5/runs/) has a `manifest.yaml` with the Git commit, image digests, model hashes and a SHA-256 of every result file, so you can check a result against what produced it. All 103 recorded hashes verify.
 
-- `nyameko/infra-hpc-qc-k8s` — instructor/reference infrastructure architecture and deeper tutorials;
-- `nyameko/quantum-platform` — production portal architecture **for reference only**; students use Student Project Platform;
-- `nyameko/agent-control-plane` — upstream ACP/Hermes source and immutable images;
-- `nyameko/quantum-workflows` — reference for immutable runners, structured results and provenance discipline;
-- `chpc-tech-eval/scc` — teaching/tutorial style and HPC learning lineage.
+The step-by-step guides we followed are in `week1/` to `week5/`.
 
-When the instructor announces a tested version/image, record it. Avoid silently mixing different weekly baselines across team members.
+## How we worked
 
-## What success looks like
+We made a branch for each task and merged it into `dev` through a pull request. Terraform state, tfvars, private inventories and plain secrets never go into Git. Every benchmark run records its image digests, model hashes and result-file hashes. We kept failed and discarded runs in the evidence and run logs instead of deleting them.
 
-A successful team can explain and reproduce this chain:
+## Limitations
 
-```text
-Git / Terraform / Ansible
-          ↓
-OpenStack infrastructure
-          ↓
-Kubernetes + Cilium + Cinder
-          ↓
-GitHub + Argo CD
-          ↓
-observability + security evidence
-          ↓
-Student Project Platform
-          ↓
-Agent Control Plane + Hermes
-          ↓
-project-specific result
-          ↓
-paper/poster with traceable evidence
-```
+We have no GPU results to compare against, and our CPUs are server-grade virtual cores, so a normal school computer will be slower. Each setting was run three times with 20 requests, so the 95th-percentile figures are rough. We didn't measure answer quality beyond the worksheet check, so comments on the quality of the responses cannot be made. Section V of the paper has the full list.
 
-Keep calm, ask good questions, validate one layer at a time, and leave the repository better than you found it.
+## Thanks
+
+We thank CHPC for the Sebowa cloud resources, and Nyameko Lisa for the reference platform, the Agent Control Plane and all the help along the way.
